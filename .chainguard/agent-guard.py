@@ -9,6 +9,9 @@ Detects (fail = exit 1, with file:line evidence, secret values always redacted):
   3. Leftover debugger breakpoints (breakpoint() / pdb / debugger; / console.log in src)
   4. Empty exception swallowing added by an agent (except: pass / empty catch)
   5. TODO/FIXME-only "implementations" replacing real code (NotImplementedError stubs)
+  6. Invisible/bidi Unicode smuggled into source (zero-width, Trojan-Source controls)
+  7. CI tampering: pull_request_target / write-all permissions / curl|sh in workflows
+  8. Assertions deleted from test files (weakening the test instead of fixing code)
 
 Usage:  agent-guard.py [base_ref]     # diffs base_ref...HEAD (default: $CHAINGUARD_BASE_REVISION or origin/main)
         agent-guard.py --head         # diffs HEAD~1...HEAD (first commit: whole commit)
@@ -53,6 +56,10 @@ RULES = [
      "stub left as implementation — implement it or remove the dead code"),
 ]
 CONSOLE_LOG = re.compile(r"console\.log\(")
+INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+WORKFLOW = re.compile(r"^\.github/workflows/.*\.ya?ml$")
+CI_TAMPER = re.compile(r"(pull_request_target|permissions:\s*write-all|curl[^|]*\|\s*(ba)?sh\b|wget[^|]*\|\s*(ba)?sh\b)")
+ASSERT_LINE = re.compile(r"(^\s*assert\b|expect\(|assertEquals|assertTrue|assertFalse|require\.|\.should\b)")
 DUMMY = re.compile(r"(?i)(example|dummy|placeholder|changeme|your[_-]|xxxx|test[_-]?key|sample|redacted|fake|mock)")
 TEST_FILE = re.compile(r"(test|spec|__tests__)", re.I)
 SRC_JS = re.compile(r"\.(js|jsx|ts|tsx|mjs|cjs)$")
@@ -164,6 +171,13 @@ def check(diff):
                 if rx.search(body) and not (name == "secret" and DUMMY.search(body)):
                     evidence = "" if name == "secret" else f" -> {redact(body)}"
                     findings.append((name, path, lineno, msg + evidence))
+            if INVISIBLE.search(body):
+                findings.append(("invisible-unicode", path, lineno,
+                                 "invisible/bidi Unicode in added line — remove it; it can hide code from reviewers (Trojan Source)"))
+            if WORKFLOW.search(path) and CI_TAMPER.search(body):
+                findings.append(("ci-tampering", path, lineno,
+                                 "dangerous CI change (pull_request_target/write-all/curl|sh) — needs explicit human security review"
+                                 f" -> {redact(body)}"))
             if CONSOLE_LOG.search(body) and SRC_JS.search(path) and not TEST_FILE.search(path):
                 findings.append(("console-log", path, lineno,
                                  "console.log left in source — remove it or use the project logger"
@@ -177,6 +191,9 @@ def check(diff):
                 where = f"{src} (file deleted)" if deleted_file else src
                 findings.append(("test-deleted", where, 0,
                                  "test deleted in this PR — agents must fix tests, not delete them"))
+            elif TEST_FILE.search(src) and ASSERT_LINE.search(line[1:]):
+                findings.append(("assertion-deleted", src, 0,
+                                 "assertion deleted from a test — weakening the test is not fixing the code"))
         elif line.startswith(" "):
             lineno += 1
             if pending_catch and re.match(r"\s*(\}|pass)\s*$", line[1:]):

@@ -20,6 +20,9 @@ On a PR it appears as **`presubmit / agent-in-check / agent-guard`**.
    `console.log` in JS/TS source (test files excluded)
 4. Silently swallowed exceptions (`except: pass`, empty `catch {}`, including multi-line)
 5. `NotImplementedError` / `todo!()` stubs shipped as implementations
+6. Invisible / bidi Unicode smuggled into source (Trojan-Source style)
+7. CI tampering in workflows (`pull_request_target`, `permissions: write-all`, `curl | sh`)
+8. Assertions deleted from test files (weakening the test instead of fixing the code)
 
 It fails closed: if the PR diff cannot be read, the check exits with an error instead
 of passing. An empty diff passes — there is nothing to look at.
@@ -45,7 +48,7 @@ Run it locally without Chainguard:
 
 ```bash
 python3 .chainguard/agent-guard.py origin/main   # check your branch diff
-./tests/run_tests.sh                             # 16 self-tests
+./tests/run_tests.sh                             # 21 self-tests
 ```
 
 ## Best save
