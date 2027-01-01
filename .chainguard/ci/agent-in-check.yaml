@@ -1,0 +1,25 @@
+# Agent-in-Check — drop-in Chainguard Check that catches coding-agent mistakes
+# (skipped/deleted tests, hard-coded secrets, breakpoints, swallowed errors,
+# stubs) in a pull request diff. Copy the whole .chainguard/ folder into any
+# repo; no other setup. Needs no network access. It is blocking by default:
+# add `policy: advisory` to the check if you want report-only while adopting.
+version: 1
+environment:
+  packages: [bash, git, python-3.13]
+
+checks:
+  agent-guard:
+    description: >-
+      Fails the PR when the diff disables or deletes a test, hard-codes a
+      secret (value redacted in the log), leaves a debugger breakpoint or
+      console.log in source, swallows an exception, or ships a stub.
+      Findings point at file:line and say how to fix them.
+    shell: bash
+    script: |
+      set -o pipefail
+      if [ -n "${CHAINGUARD_BASE_REVISION:-}" ]; then
+        python3 .chainguard/agent-guard.py "$CHAINGUARD_BASE_REVISION"
+      else
+        python3 .chainguard/agent-guard.py --head
+      fi
+    timeout: 5m
