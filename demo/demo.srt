@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:20,000
+The fastest way to fix a failing test is to skip it — and your coding agent already knows that. CI goes green, the reviewer sees a clean diff, and the one test protecting your checkout is gone.
+
+2
+00:00:20,000 --> 00:00:45,000
+This is Agent-in-Check, a Chainguard Check that catches the shortcuts agents take. On this pull request it failed the build and pointed at the exact file and line. Full disclosure: I planted this problem on purpose to prove the save.
+
+3
+00:00:45,000 --> 00:01:20,000
+It watches the diff for five agent habits: skipped or deleted tests, hard-coded secrets, leftover breakpoints, swallowed errors, and stub code. Notice the secret value is never printed — a guard that logs the secret would leak the very thing it caught.
+
+4
+00:01:20,000 --> 00:01:45,000
+The fix is never 'weaken the check'. We un-skipped the test, fixed the real bug, and the same Check passed. Under the hood: sixteen tests, fail-closed if the diff can't be read, and no network access at all.
+
+5
+00:01:45,000 --> 00:02:25,000
+Reuse is the whole point. Copy one folder into a repo it has never seen — no config, no tokens. On a clean change it stays quiet, because a check that cries wolf gets switched off. Add one breakpoint, and it speaks up with file and line.
+
+6
+00:02:25,000 --> 00:02:50,000
+Agents write code fast. Agent-in-Check keeps them honest — useful on day one, portable in thirty seconds, MIT licensed. The repo and this best-save pull request are linked below. Thank you.
